@@ -1,4 +1,4 @@
-# Author: Fang Qu | Student ID: 84458442 - replace before submission.
+# Author: Fang Qu | Student ID: 84458442
 """Shared data contracts used by agents, the orchestrator, and the GUI."""
 
 from __future__ import annotations
