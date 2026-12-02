@@ -1,0 +1,10 @@
+{
+  "test_report": {
+    "total": 10,
+    "passed": 10,
+    "failures": [],
+    "test_artifacts": ["tests/test_expense_comparator.py"]
+  },
+  "reused_existing_tests": true
+}
+
