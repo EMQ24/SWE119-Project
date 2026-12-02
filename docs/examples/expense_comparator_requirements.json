@@ -1,0 +1,21 @@
+{
+  "project_name": "Expense Comparator",
+  "source": "gui_input",
+  "requirements": [
+    "Allow users to record each expense with a positive amount, date, and category.",
+    "Support groceries, transportation, entertainment, and user-defined categories.",
+    "Let users select two inclusive custom date ranges for comparison.",
+    "Calculate total spending and per-category spending for both ranges.",
+    "Display clearly labeled charts that distinguish the two selected periods.",
+    "Persist expense data between application sessions.",
+    "Return runnable application code, dependency information, and startup instructions.",
+    "Return at least ten runnable tests covering entry, categories, date boundaries, and comparison totals."
+  ],
+  "acceptance_data": [
+    {"date": "2026-11-01", "category": "groceries", "amount": 10.0},
+    {"date": "2026-11-30", "category": "groceries", "amount": 20.0},
+    {"date": "2026-12-01", "category": "groceries", "amount": 45.0},
+    {"date": "2026-12-02", "category": "transportation", "amount": 5.0}
+  ]
+}
+
