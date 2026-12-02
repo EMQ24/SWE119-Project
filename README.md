@@ -7,7 +7,7 @@ tools and collaboration events travel through the Model Context Protocol (MCP).
 
 ## Current implementation
 
-The Member 1 infrastructure is complete:
+Fang Qu - infrastructure:
 
 - Requirements Analyst, Code Generator, Test Generator, and Reviewer contracts
 - Official MCP Python SDK v2 server and client
@@ -105,7 +105,7 @@ environment, not on a machine containing sensitive files or credentials.
 
 ## Team integration
 
-See [MEMBER1_HANDOFF.md](MEMBER1_HANDOFF.md) for the exact Code Generator, Test Generator, GUI,
+See [1_HANDOFF.md](1_HANDOFF.md) for the exact Code Generator, Test Generator, GUI,
 test runner, and usage-tracker extension points.
 
 ## Authorship reminder
