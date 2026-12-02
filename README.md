@@ -1,115 +1,175 @@
 # Expense Comparator AI Coder
 
-This repository implements a multi-agent AI Coder for the SWE 119 final project. Users submit
-the Expense Comparator description and functional requirements through a GUI. Specialized agents
-then generate application code and tests, review the artifacts, and return the results. Agent
-tools and collaboration events travel through the Model Context Protocol (MCP).
+This SWE 119 project is a multi-agent AI Coder. A user submits the Expense Comparator description
+and requirements through a GUI. The system generates runnable application code and corresponding
+tests, executes and reviews the result, and returns the code, test results, MCP collaboration log,
+and genuine model usage report.
 
-## Current implementation
+## Fang-owned infrastructure
 
-Fang Qu - infrastructure:
-
-- Requirements Analyst, Code Generator, Test Generator, and Reviewer contracts
 - Official MCP Python SDK v2 server and client
-- Safe generated-file tools and Python validation/execution tools
-- Persistent, visible agent-to-agent handoff records
-- Retry handling and reviewer feedback cycles
-- Infrastructure unit and MCP integration tests
+- Path-restricted generated-file tools and MCP call audit
+- Requirements Analyst and Reviewer agents
+- Orchestrator for generation, tests, one repair, same-test retest, and final review
+- Shared model client with real per-model API-call and token accounting
+- Success/failure simulator agents for independent workflow acceptance
+- Shared contracts and handoff examples for Stella's and Kexin's modules
 
-The GUI, model-backed Code Generator, model-backed Test Generator, automatic generated-test
-runner, and model usage tracker are the remaining teammate integration areas.
+Production Code Generator/repair logic belongs to Stella. The GUI, production Test Generator, and
+test-running script belong to Kexin. See [HANDOFF.md](HANDOFF.md) for their integration contract.
 
 ## Architecture
 
 ```text
-GUI
- |
- v
-WorkflowOrchestrator
- |
- +--> Requirements Analyst
- +--> Code Generator
- +--> Test Generator
- +--> Reviewer --feedback--> Code Generator
-               |
-               v
-              GUI
+GUI -> Requirements Analyst -> Code Generator -> Test Generator
+                                                  |
+                         structured failure ------+
+                                |
+                                v
+                         one Code Generator repair
+                                |
+                                v
+                         same tests rerun -> Reviewer -> GUI
 
-Every agent uses WorkspaceMCPClient
-               |
-               v
-MCP server: files, validation, execution, handoff log
+All artifact, audit, and evidence operations use WorkspaceMCPClient -> MCP server.
+All production model calls use TrackedModelClient -> append-only usage log.
 ```
 
-## Requirements
+## Clean installation
+
+Requirements:
 
 - Python 3.11 or newer
-- Internet access during the first dependency installation
+- Internet access for the first dependency installation
 
-## Installation
+From a fresh clone:
 
 ```bash
+git clone https://github.com/EMQ24/SWE119-Project.git
+cd SWE119-Project
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
+pytest -q
 ```
 
-## Run the automated infrastructure tests
+Windows PowerShell uses `.venv\Scripts\Activate.ps1` instead of the `source` command.
+
+## Configure real model calls
+
+Copy `.env.example` values into your shell or a local uncommitted `.env` file:
+
+```bash
+export OPENAI_API_KEY="your-key"
+export OPENAI_MODEL="your-approved-model-name"
+```
+
+Do not commit the API key. All three production agents must use `TrackedModelClient`; direct model
+SDK calls will be missing from the required report.
+
+## Run automated infrastructure tests
 
 ```bash
 pytest --cov --cov-report=term-missing
 ```
 
+The suite covers path safety, MCP file tools, call/handoff auditing, requirements parsing, both
+Reviewer branches, one repair with the same tests, failure after the repair limit, and real usage
+aggregation through a fake provider response.
+
+## Independently demonstrate Fang's two workflow paths
+
+Passing on the first test run:
+
+```bash
+expense-coder-simulate --output /tmp/swe119-success
+```
+
+One known end-date failure, one repair, and one same-test retest:
+
+```bash
+expense-coder-simulate --introduce-bug --output /tmp/swe119-repair
+```
+
+The second output must preserve a 9/10 initial report and a 10/10 retest report with
+`reused_existing_tests: true`. These simulators validate orchestration; they do not produce fake
+model usage and must not be presented as the final real-model demo.
+
 ## Run the MCP server
 
-For a local stdio client:
+Local stdio transport:
 
 ```bash
 expense-coder-mcp --transport stdio
 ```
 
-For Streamable HTTP:
+Streamable HTTP transport:
 
 ```bash
 expense-coder-mcp --transport streamable-http
 ```
 
-The HTTP endpoint uses the SDK default address and `/mcp` path. The local orchestrator and tests
-connect directly to the server object in memory, while still crossing the real MCP protocol
-client/server boundary.
+Tests connect to the server object in memory for speed while still using the official MCP client
+and server boundary.
 
 ## MCP tools
 
 | Tool | Purpose |
 | --- | --- |
-| `save_generated_file` | Atomically saves an artifact inside `generated/` |
-| `read_generated_file` | Reads a generated text artifact |
-| `list_generated_files` | Inventories artifacts for later agents |
-| `validate_python` | Checks syntax without importing code |
-| `run_generated_python` | Runs a generated entry point with a bounded timeout |
-| `record_handoff` | Persists a real agent collaboration event |
-| `get_handoffs` | Returns events for GUI/demo display |
+| `save_generated_file` | Atomically save an artifact inside `generated/` |
+| `read_generated_file` | Read a generated text artifact by returned path |
+| `list_generated_files` | Inventory artifacts for later agents |
+| `validate_python` | Check syntax without importing code |
+| `run_generated_python` | Run a generated entry point with a bounded timeout |
+| `record_handoff` / `get_handoffs` | Persist and display semantic agent transitions |
+| `get_mcp_call_log` | Display real MCP tool invocations for a workflow |
+| `get_usage_report` | Aggregate real model calls and tokens by model |
+| `export_usage_report` | Save the required JSON report into generated artifacts |
 
-## Safety and error handling
+## Usage report
 
-- Absolute paths and `..` traversal are rejected.
-- File writes are atomic.
-- Python execution is limited to generated `.py` files and a maximum 30-second timeout.
-- Agent attempts and review cycles are bounded.
-- Agent exceptions become structured failures rather than crashing the GUI.
-- Collaboration events are append-only JSON Lines records under `logs/`.
+The shared model client records the actual model name and the provider-returned `total_tokens` for
+each response. Repair calls use a separate purpose but are included in the same model total. Failed
+requests count as calls with zero tokens. The required output shape is:
 
-Generated programs are still untrusted code. Run the final demo in an isolated course-development
-environment, not on a machine containing sensitive files or credentials.
+```json
+{
+  "actual-model-name": {
+    "numApiCalls": 3,
+    "totalTokens": 2400
+  }
+}
+```
 
-## Team integration
+Numbers above illustrate the schema only. The demo must show the JSON produced by that real run.
 
-See [1_HANDOFF.md](1_HANDOFF.md) for the exact Code Generator, Test Generator, GUI,
-test runner, and usage-tracker extension points.
+## Error handling and safety
 
-## Authorship reminder
+- Absolute paths and parent-directory traversal are rejected.
+- File writes use atomic replacement.
+- Generated Python execution is limited to `.py` files and a maximum 30-second timeout.
+- Agent/provider retries and the application repair count are bounded.
+- The workflow never replaces failing tests with new easier tests during repair.
+- Agent exceptions, syntax errors, failed tests, and evidence errors become structured output.
+- Handoffs, MCP calls, and model usage use append-only JSON Lines logs.
 
-The assignment requires an author name and student ID at the top of each code file. The current
-files use the connected GitHub account `EMQ24` and an explicit student-ID placeholder. Replace
-that placeholder with the correct student ID before submission.
+Generated code is still untrusted. Use a disposable course-development environment without
+sensitive files or credentials for the final demonstration.
+
+## Integration and report material
+
+- [HANDOFF.md](HANDOFF.md): exact shared interfaces
+- [docs/examples](docs/examples): requirements and test-result payloads
+- [docs/FANG_REPORT_SECTION.md](docs/FANG_REPORT_SECTION.md): Fang's architecture/MCP/workflow text
+
+## Final Fang checklist
+
+1. Run the clean-install commands and both workflow paths.
+2. Integrate Stella's and Kexin's agents without changing their owned implementation details.
+3. Run the real GUI workflow and confirm at least 10 generated tests with at least 80% passing.
+4. Confirm the displayed handoffs, MCP calls, and usage JSON all have the same workflow/run.
+5. Confirm every model call, including repair, used `TrackedModelClient`.
+6. Replace every student-ID placeholder in Fang-authored code.
+7. Confirm the repository is accessible to both teammates and both TAs.
+8. Download the GitHub repository ZIP for the Canvas submission package.
