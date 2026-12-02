@@ -10,6 +10,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
   "mcp[cli]>=2.0,<3.0",
+  "openai>=2.14,<3.0",
 ]
 
 [project.optional-dependencies]
@@ -21,6 +22,7 @@ dev = [
 
 [project.scripts]
 expense-coder-mcp = "expense_coder.mcp.server:main"
+expense-coder-simulate = "expense_coder.simulation:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/expense_coder"]
