@@ -1,4 +1,4 @@
-# Author: Fang Qu | Student ID: TODO - replace before submission.
+# Author: Fang Qu | Student ID: 84458442
 """Integration tests proving that agents use real MCP tool calls."""
 
 from __future__ import annotations
