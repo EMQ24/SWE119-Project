@@ -1,33 +1,142 @@
-# 1 handoff: MCP and orchestration
+# Team integration contract
 
-- Official MCP Python SDK v2 server and client integration
-- Path-restricted generated artifact workspace
-- MCP tools for saving, reading, listing, validating, and running generated files
-- Append-only agent handoff log exposed as both a tool and MCP resource
-- Shared agent/request/result/workflow contracts
-- Requirements Analyst and Reviewer agents
-- Four-stage orchestrator with bounded agent retries
-- Reviewer-to-generator repair loop
-- Automated infrastructure tests and GitHub Actions configuration
+This document is the shared boundary between Fang's orchestration infrastructure, Stella's Code
+Generator, and Kexin's GUI/Test Generator. The workflow permits exactly one automatic application
+repair and requires the same generated tests to be reused for the retest.
 
-## 2 integration points
+## Start the MCP tools
 
-Implement `Agent` for `AgentRole.CODE_GENERATOR`. The agent receives an `AgentRequest`,
-reads structured requirements from `request.context["requirements_analyst"]`, and must save
-every generated file with `tools.save_generated_file(...)`. Return the relative file paths in
-`AgentResult.artifacts`.
+Every local integration can create an in-process server for testing:
 
-The GUI should construct the MCP server and client, enter the client context, then pass that
-client to `WorkflowOrchestrator`. Display `WorkflowResult.to_dict()` and the value returned by
-`tools.get_handoffs(workflow_id)`.
+```python
+server = create_mcp_server()
+async with WorkspaceMCPClient(server) as tools:
+    ...
+```
 
-## 3 integration points
+The deployable stdio server is started with:
 
-Implement `Agent` for `AgentRole.TEST_GENERATOR`. It should read the code-generator result from
-`request.context["code_generator"]`, save at least ten generated tests through MCP, and return
-their paths in `AgentResult.artifacts`.
+```bash
+expense-coder-mcp --transport stdio
+```
 
-Add test-runner and genuine model-usage MCP tools next to the existing tools in
-`src/expense_coder/mcp/server.py`. Do not replace real usage data with sample numbers.
+## Shared model client
 
+All production model requests from all three members must go through `TrackedModelClient` so the
+report does not omit calls or fabricate tokens:
+
+```python
+client = TrackedModelClient.from_environment(Path("logs/model_usage.jsonl"))
+text = await client.generate(
+    purpose="code_generation",  # use code_repair for the repair call
+    instructions="Generate the requested application.",
+    user_input=json.dumps(request.context["requirements_analyst"]),
+)
+```
+
+Set `OPENAI_API_KEY` and `OPENAI_MODEL`. The client records the model name and `total_tokens`
+returned by the provider. A failed request counts as one API call with zero tokens. SDK retries
+are disabled so a wrapper call is not silently multiplied. The report format is:
+
+```json
+{
+  "actual-model-name": {
+    "numApiCalls": 2,
+    "totalTokens": 1450
+  }
+}
+```
+
+Use `tools.get_usage_report()` for display and `tools.export_usage_report()` to save
+`generated/usage_report.json`.
+
+## Requirements Analyst output
+
+Stella reads `request.context["requirements_analyst"]`:
+
+```json
+{
+  "project_name": "Expense Comparator",
+  "source": "gui_input",
+  "requirements": [
+    "Record an amount, date, and category for each expense.",
+    "Compare two inclusive custom date ranges.",
+    "Display category totals in charts."
+  ]
+}
+```
+
+A complete example is in `docs/examples/expense_comparator_requirements.json`.
+
+## Code Generator contract
+
+The generator implements `AgentRole.CODE_GENERATOR` and has two modes:
+
+- Generate: `request.context["repair_mode"]` is false. Save application code, dependencies, and
+  run instructions with `tools.save_generated_file(...)` and return their paths in
+  `AgentResult.artifacts`.
+- Repair: `request.context["repair_mode"]` is true. Read
+  `request.context["repair_request"]`, update only application files, and return the updated
+  paths. The model purpose must be `code_repair` so repair usage is included.
+
+Pass `workflow_id=request.workflow_id` to MCP file tools so the GUI can filter the audit to the
+same run.
+
+## Test Generator contract
+
+Kexin reads `request.context["code_generator"]`, saves tests through MCP, and returns this
+payload:
+
+```json
+{
+  "test_report": {
+    "total": 10,
+    "passed": 9,
+    "failures": [
+      {
+        "test_name": "test_end_date_is_inclusive",
+        "expected": 30.0,
+        "actual": 10.0,
+        "error": "Expense on the selected end date was excluded."
+      }
+    ],
+    "test_artifacts": ["tests/test_expense_comparator.py"]
+  },
+  "reused_existing_tests": false
+}
+```
+
+If `request.context["reuse_existing_tests"]` is true, do not regenerate tests. Run the same test
+files and return the new real report. Examples are under `docs/examples/`.
+
+## Workflow and Reviewer behavior
+
+```text
+GUI -> Requirements -> Code Generator -> Test Generator
+                                           |
+                  failure + report --------+
+                         |
+                         v
+                  Code Generator repair
+                         |
+                         v
+                  same tests rerun -> Reviewer -> GUI
+```
+
+- Passing first test run: no repair; Reviewer verifies artifacts and the report, then returns.
+- Failed first test run with a structured report: one repair, one retest using the same tests.
+- Failed retest: no second repair. Reviewer preserves the real failure and the workflow fails.
+- `WorkflowResult.to_dict()` includes stage history, repair status, handoffs, MCP calls, and the
+  same-run usage report for the GUI.
+
+## Independent acceptance
+
+Run the passing and repair paths without Stella's or Kexin's production modules:
+
+```bash
+expense-coder-simulate --output /tmp/swe119-success
+expense-coder-simulate --introduce-bug --output /tmp/swe119-repair
+```
+
+The second command must show 9/10, one repair, the same tests reused, then 10/10.
 
