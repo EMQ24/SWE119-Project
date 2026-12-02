@@ -1,0 +1,17 @@
+{
+  "test_report": {
+    "total": 10,
+    "passed": 9,
+    "failures": [
+      {
+        "test_name": "test_end_date_is_inclusive",
+        "expected": 30.0,
+        "actual": 10.0,
+        "error": "The expense on 2026-11-30 was excluded from the selected period."
+      }
+    ],
+    "test_artifacts": ["tests/test_expense_comparator.py"]
+  },
+  "reused_existing_tests": false
+}
+
