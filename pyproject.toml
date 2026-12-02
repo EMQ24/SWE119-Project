@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "expense-comparator-ai-coder"
+version = "0.1.0"
+description = "A multi-agent AI coder that generates an Expense Comparator application and tests through MCP."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "mcp[cli]>=2.0,<3.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3,<10",
+  "pytest-asyncio>=0.25,<2",
+  "pytest-cov>=6,<8",
+]
+
+[project.scripts]
+expense-coder-mcp = "expense_coder.mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/expense_coder"]
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["expense_coder"]
+
