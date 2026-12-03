@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from hashlib import sha256
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -43,7 +44,8 @@ class TestGeneratorAgent(Agent):
 
         reuse_existing = bool(request.context.get("reuse_existing_tests"))
         if reuse_existing:
-            previous = TestRunReport.from_payload(request.context.get(self.role.value, {}))
+            previous_payload = request.context.get(self.role.value, {})
+            previous = TestRunReport.from_payload(previous_payload)
             if previous is None or not previous.test_artifacts:
                 raise ValueError("Cannot retest: the initial run did not report its test artifacts.")
             test_paths = previous.test_artifacts
@@ -53,6 +55,13 @@ class TestGeneratorAgent(Agent):
                 SUITE_PATH, source, self.role.value, workflow_id=request.workflow_id,
             )
             test_paths = [saved["path"]]
+
+        fingerprints = {}
+        for path in test_paths:
+            persisted_source = await tools.read_generated_file(path, request.workflow_id)
+            fingerprints[path] = sha256(persisted_source.encode("utf-8")).hexdigest()
+        if reuse_existing and fingerprints != previous_payload.get("test_fingerprints"):
+            raise ValueError("Cannot retest: the original test suite could not be verified after repair.")
 
         outcome = await tools.run_generated_tests(test_paths, workflow_id=request.workflow_id)
         report = TestRunReport.from_payload(outcome)
@@ -74,6 +83,7 @@ class TestGeneratorAgent(Agent):
             artifacts=test_paths,
             payload={
                 "test_report": report.to_dict(),
+                "test_fingerprints": fingerprints,
                 "reused_existing_tests": reuse_existing,
                 # Pytest exit status 1 means a collected test failed. Collection and runner
                 # errors need diagnostics, but cannot reliably guide application-only repair.

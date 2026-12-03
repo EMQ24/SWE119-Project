@@ -9,7 +9,7 @@ from expense_coder.agents.requirements import RequirementsAgent
 from expense_coder.agents.reviewer import ReviewerAgent
 from expense_coder.agents.simulated import SimulatedCodeGenerator
 from expense_coder.agents.test_generator import TestGeneratorAgent as GeneratedTestsAgent
-from expense_coder.contracts import AgentRole, WorkflowStatus
+from expense_coder.contracts import AgentRequest, AgentRole, WorkflowStatus
 from expense_coder.mcp.client import WorkspaceMCPClient
 from expense_coder.mcp.server import create_mcp_server
 from expense_coder.model_client import ModelReply, TrackedModelClient, UsageTracker
@@ -102,3 +102,35 @@ async def test_generated_tests_with_repair(
     assert (first_error["expected"], first_error["actual"]) == (30, 10)
     assert history[1].payload["reused_existing_tests"] is True
     assert history[1].payload["test_report"]["passed"] == 10
+
+
+async def test_retest_rejects_changed_test_contents(tmp_path: Path) -> None:
+    """Keep the original acceptance criteria even if repair changes a test artifact."""
+
+    usage_log = tmp_path / "usage.jsonl"
+    server = create_mcp_server(
+        tmp_path / "generated", tmp_path / "handoffs.jsonl", tmp_path / "mcp.jsonl", usage_log,
+    )
+    tracker = UsageTracker(usage_log)
+    test_agent = GeneratedTestsAgent(TrackedModelClient(SuiteProvider(TEST_MODULE), tracker, "test-model"))
+    request = AgentRequest(workflow_id="changed-suite", raw_requirements=DEFAULT_REQUIREMENTS)
+    async with WorkspaceMCPClient(server) as tools:
+        code = await SimulatedCodeGenerator(introduce_end_date_bug=True).run(request, tools)
+        request.context[AgentRole.CODE_GENERATOR.value] = code.payload
+        first = await test_agent.run(request, tools)
+        assert not first.success
+
+        await tools.save_generated_file(
+            SUITE_PATH, "# Modified during repair\n" + TEST_MODULE,
+            AgentRole.CODE_GENERATOR.value, workflow_id=request.workflow_id,
+        )
+        request.context.update({
+            "reuse_existing_tests": True,
+            AgentRole.TEST_GENERATOR.value: first.payload,
+        })
+        with pytest.raises(ValueError, match="original test suite"):
+            await test_agent.run(request, tools)
+        calls = await tools.get_mcp_call_log(request.workflow_id)
+
+    assert sum(call["tool"] == "run_generated_tests" for call in calls) == 1
+    assert tracker.report()["test-model"]["numApiCalls"] == 1

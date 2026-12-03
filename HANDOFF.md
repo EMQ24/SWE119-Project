@@ -107,7 +107,8 @@ payload:
 ```
 
 If `request.context["reuse_existing_tests"]` is true, do not regenerate tests. Run the same test
-files and return the new real report. Examples are under `docs/examples/`.
+files and return the new real report. The Test Generator compares the files' SHA-256 hashes against
+the initial test run before retesting. Examples are under `docs/examples/`.
 
 `TestGeneratorAgent` accepts the shared `TrackedModelClient`, saves `tests/test_expense_comparator.py`,
 and calls `tools.run_generated_tests(...)`. It reads the application paths from the Code Generator's
