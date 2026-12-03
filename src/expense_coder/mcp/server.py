@@ -1,4 +1,4 @@
-# Author: Fang Qu | Student ID: TODO - replace before submission.
+# Author: Fang Qu | Student ID: 84458442
 """MCP v2 server exposing safe workspace and collaboration tools."""
 
 from __future__ import annotations
