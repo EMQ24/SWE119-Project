@@ -66,7 +66,9 @@ expense-coder-gui --preview
 
 Open `http://127.0.0.1:8000`. Paste requirements, import a text brief, or load the Expense
 Comparator example. Preview runs use the simulator agents and show their MCP activity and simulated
-test results. Run the production GUI with the team Code Generator installed and the environment below:
+test results. Use `expense-coder-gui --preview --repair-demo` to rehearse a simulated failure,
+repair, and retest in the GUI. Run the production GUI with the team Code Generator installed and
+the environment below:
 
 ```bash
 expense-coder-gui

@@ -48,6 +48,8 @@ async def run_workflow(
     requirements: str,
     run_path: Path,
     generator_factory: GeneratorFactory | None,
+    *,
+    preview_repair: bool = False,
 ) -> dict[str, Any]:
     """Compose the agents and keep artifacts and model usage separate for each run."""
 
@@ -60,7 +62,7 @@ async def run_workflow(
     )
     model = None
     if generator_factory is None:
-        generator: Agent = SimulatedCodeGenerator()
+        generator: Agent = SimulatedCodeGenerator(introduce_end_date_bug=preview_repair)
         tester: Agent = SimulatedTestGenerator()
     else:
         model = TrackedModelClient.from_environment(run_path / "model_usage.jsonl")
@@ -92,7 +94,12 @@ async def run_workflow(
     return {"result": result.to_dict(), "artifacts": artifacts, "workspace": str(workspace)}
 
 
-def create_app(output_root: Path, generator_factory: GeneratorFactory | None = None) -> Starlette:
+def create_app(
+    output_root: Path,
+    generator_factory: GeneratorFactory | None = None,
+    *,
+    preview_repair: bool = False,
+) -> Starlette:
     """Serve the local browser app and expose a polling endpoint for real handoffs."""
 
     output_root = output_root.resolve()
@@ -117,7 +124,9 @@ def create_app(output_root: Path, generator_factory: GeneratorFactory | None = N
         """Run the accepted request and publish the completed response atomically."""
 
         try:
-            response = await run_workflow(requirements, run_path, generator_factory)
+            response = await run_workflow(
+                requirements, run_path, generator_factory, preview_repair=preview_repair,
+            )
         except Exception:
             LOGGER.exception("Workflow %s stopped unexpectedly", run_id)
             response = {"error": "The workflow stopped unexpectedly. Check the server log for details."}
@@ -228,10 +237,13 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--preview", action="store_true", help="Run simulated agents without an API key.")
+    parser.add_argument("--repair-demo", action="store_true", help="Rehearse the simulated repair path in preview.")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--output", type=Path, default=Path("generated/runs"))
     parser.add_argument("--code-generator", default=DEFAULT_GENERATOR, metavar="MODULE:FACTORY")
     args = parser.parse_args()
+    if args.repair_demo and not args.preview:
+        parser.error("--repair-demo requires --preview.")
 
     factory = None
     if not args.preview:
@@ -242,7 +254,10 @@ def main() -> None:
             parser.error(f"Could not load the production Code Generator: {exc}. Use --preview for a local demo.")
         if not all(os.getenv(name, "").strip() for name in ("OPENAI_API_KEY", "OPENAI_MODEL")):
             parser.error("Set OPENAI_API_KEY and OPENAI_MODEL, or run with --preview.")
-    uvicorn.run(create_app(args.output, factory), host="127.0.0.1", port=args.port)
+    uvicorn.run(
+        create_app(args.output, factory, preview_repair=args.repair_demo),
+        host="127.0.0.1", port=args.port,
+    )
 
 
 if __name__ == "__main__":

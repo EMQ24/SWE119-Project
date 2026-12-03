@@ -50,6 +50,24 @@ def test_gui_rejects_invalid_unicode_before_creating_a_run(tmp_path: Path) -> No
     assert list(tmp_path.iterdir()) == []
 
 
+def test_preview_can_rehearse_the_repair_path(tmp_path: Path) -> None:
+    """Expose a simulated repair and retest in the GUI without spending model tokens."""
+
+    with TestClient(create_app(tmp_path, preview_repair=True), base_url="http://localhost") as client:
+        run_id = client.post("/api/runs", json={"requirements": "Compare expenses."}).json()["run_id"]
+        data = client.get(f"/api/runs/{run_id}").json()
+
+    result = data["result"]
+    assert data["preview"] is True
+    assert result["status"] == "succeeded"
+    assert result["repair_attempted"] is True
+    assert result["usage_report"] == {}
+    first, retest = result["stage_history"]["test_generator"]
+    assert first["payload"]["test_report"]["passed"] == 9
+    assert retest["payload"]["test_report"]["passed"] == 10
+    assert retest["payload"]["reused_existing_tests"] is True
+
+
 @pytest.mark.parametrize("snapshot", ['{"result":', '{"requirements":"restored"}'])
 def test_unreadable_run_snapshot_returns_a_recovery_message(tmp_path: Path, snapshot: str) -> None:
     """Report a saved result problem without affecting new workflows."""
