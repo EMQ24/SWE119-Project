@@ -16,7 +16,8 @@ from expense_coder.mcp.server import create_mcp_server
 from expense_coder.model_client import ModelReply, TrackedModelClient, UsageTracker
 from expense_coder.orchestrator import WorkflowOrchestrator
 from expense_coder.simulation import DEFAULT_REQUIREMENTS
-from expense_coder.test_runner import SUITE_PATH
+from expense_coder.test_runner import SUITE_PATH, run_generated_tests
+from expense_coder.workspace import GeneratedWorkspace
 
 
 TEST_MODULE = """from datetime import date
@@ -61,6 +62,17 @@ def test_application_paths_include_files_omitted_from_the_generator_payload() ->
         {"files": ["app/RUN.md"], "artifacts": ["app/requirements.txt"]},
         ["requirements/requirements.json", "app/main.py", "app/RUN.md", SUITE_PATH],
     ) == ["app/RUN.md", "app/requirements.txt", "app/main.py"]
+
+
+def test_runner_explains_an_empty_suite(tmp_path: Path) -> None:
+    """Return a useful collection diagnostic when the generated file defines no tests."""
+
+    workspace = GeneratedWorkspace(tmp_path)
+    workspace.write_text(SUITE_PATH, "# Empty generated test module\n")
+    outcome = run_generated_tests(workspace, [SUITE_PATH])
+    assert outcome["return_code"] == pytest.ExitCode.NO_TESTS_COLLECTED
+    assert outcome["test_report"]["total"] == 0
+    assert "no runnable test cases" in outcome["test_report"]["failures"][0]["error"]
 
 
 @pytest.mark.parametrize("source,expected_status", [

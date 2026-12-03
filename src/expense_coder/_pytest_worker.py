@@ -86,6 +86,10 @@ def main() -> None:
         "-q", "--tb=short", "-p", "no:cacheprovider", "-c", str(config),
         f"--rootdir={workspace}", f"--confcutdir={workspace}", "--", *sys.argv[2:],
     ], plugins=[collector])
+    if exit_code == pytest.ExitCode.NO_TESTS_COLLECTED and not collector.failures:
+        collector.failures["pytest collection"] = TestFailure(
+            "pytest collection", error="Pytest collected no runnable test cases from the selected files.",
+        )
     report_path.write_text(json.dumps(collector.result(), allow_nan=False), encoding="utf-8")
     sys.exit(exit_code)
 
