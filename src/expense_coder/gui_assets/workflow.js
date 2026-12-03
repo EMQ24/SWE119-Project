@@ -1,0 +1,73 @@
+const PAUSE_MS = 650;
+
+export const STAGES = Object.freeze([
+  { id: "requirements_analyst", agent: "Requirements Analyst" },
+  { id: "code_generator", agent: "Code Generator" },
+  { id: "test_generator", agent: "Test Generator" },
+  { id: "reviewer", agent: "Reviewer" },
+]);
+
+/** Fetch one API response, preserving actionable errors from the server. */
+async function getJSON(path, options) {
+  const response = await fetch(path, options);
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || !payload) {
+    throw new Error(payload?.error ?? `The server returned HTTP ${response.status}.`);
+  }
+  return payload;
+}
+
+/** Get the requirements example and this server's run mode. */
+export function getConfiguration() {
+  return getJSON("/api/config");
+}
+
+/** Submit once, then follow the existing run until it finishes. */
+export async function runRequirements(requirements, onProgress) {
+  const { run_id: id } = await getJSON("/api/runs", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ requirements }),
+  });
+
+  while (true) {
+    const run = await getJSON(`/api/runs/${encodeURIComponent(id)}`, { cache: "no-store" });
+    if (run.state === "finished") {
+      if (!run.result) throw new Error(run.error ?? "No workflow result was returned.");
+      return run;
+    }
+    onProgress(run.handoffs);
+    await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
+  }
+}
+
+/** Translate a workflow role for the activity view. */
+export function roleName(id) {
+  return STAGES.find((stage) => stage.id === id)?.agent
+    ?? ({ gui: "GUI", orchestrator: "Orchestrator" })[id] ?? id;
+}
+
+/** Read an imported brief and normalize the team's JSON input format. */
+export async function readBrief(file, maxLength) {
+  if (file.size > 4 * maxLength) throw new Error("Choose a smaller requirements file.");
+  let text = (await file.text()).trim();
+  if (file.name.toLowerCase().endsWith(".json")) {
+    const data = JSON.parse(text);
+    if (!Array.isArray(data?.requirements) || !data.requirements.every((line) => typeof line === "string")) {
+      throw new Error("The JSON file needs a requirements array of text lines.");
+    }
+    text = [data.project_name, ...data.requirements].filter(Boolean).join("\n");
+  }
+  if (!text) throw new Error("The selected requirements file is empty.");
+  if (text.length > maxLength) throw new Error(`Use at most ${maxLength.toLocaleString()} characters.`);
+  return text;
+}
+
+/** Save the exact selected artifact or JSON report to the browser's downloads. */
+export function downloadText(filename, text, type = "text/plain;charset=utf-8") {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([text], { type }));
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}

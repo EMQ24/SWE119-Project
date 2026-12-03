@@ -127,6 +127,23 @@ class WorkspaceMCPClient:
             },
         )
 
+    async def run_generated_tests(
+        self,
+        test_paths: list[str],
+        timeout_seconds: int = 30,
+        workflow_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Run the named test artifacts on the MCP server and retrieve their report."""
+
+        return await self.call_tool(
+            "run_generated_tests",
+            {
+                "test_paths": test_paths,
+                "timeout_seconds": timeout_seconds,
+                "workflow_id": workflow_id,
+            },
+        )
+
     async def record_handoff(
         self,
         workflow_id: str,

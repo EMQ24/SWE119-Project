@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from anyio import to_thread
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
@@ -128,6 +129,24 @@ def create_mcp_server(
             audit_call("run_generated_python", workflow_id, success=False, error=str(exc))
             raise ToolError(str(exc)) from exc
         audit_call("run_generated_python", workflow_id)
+        return result
+
+    @server.tool(title="Run generated tests")
+    async def run_generated_tests(
+        test_paths: list[str],
+        timeout_seconds: int = 30,
+        workflow_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Execute the named generated pytest files and report their observed results."""
+
+        from expense_coder.test_runner import run_generated_tests as execute_generated_tests
+
+        try:
+            result = await to_thread.run_sync(execute_generated_tests, workspace, test_paths, timeout_seconds)
+        except WorkspaceError as exc:
+            audit_call("run_generated_tests", workflow_id, success=False, error=str(exc))
+            raise ToolError(str(exc)) from exc
+        audit_call("run_generated_tests", workflow_id)
         return result
 
     @server.tool(title="Record agent handoff")

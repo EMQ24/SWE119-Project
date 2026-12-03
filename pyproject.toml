@@ -11,11 +11,13 @@ requires-python = ">=3.11"
 dependencies = [
   "mcp[cli]>=2.0,<3.0",
   "openai>=2.14,<3.0",
+  "pytest>=8.3,<10",
+  "starlette>=0.46,<2",
+  "uvicorn>=0.31,<1",
 ]
 
 [project.optional-dependencies]
 dev = [
-  "pytest>=8.3,<10",
   "pytest-asyncio>=0.25,<2",
   "pytest-cov>=6,<8",
 ]
@@ -23,6 +25,8 @@ dev = [
 [project.scripts]
 expense-coder-mcp = "expense_coder.mcp.server:main"
 expense-coder-simulate = "expense_coder.simulation:main"
+expense-coder-test = "expense_coder.test_runner:main"
+expense-coder-gui = "expense_coder.gui:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/expense_coder"]

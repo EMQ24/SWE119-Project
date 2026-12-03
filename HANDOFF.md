@@ -109,6 +109,13 @@ payload:
 If `request.context["reuse_existing_tests"]` is true, do not regenerate tests. Run the same test
 files and return the new real report. Examples are under `docs/examples/`.
 
+`TestGeneratorAgent` accepts the shared `TrackedModelClient`, saves `tests/test_expense_comparator.py`,
+and calls `tools.run_generated_tests(...)`. It reads the application paths from the Code Generator's
+payload (`files` or `artifacts`), or from the orchestrator's combined artifacts list if paths are
+only returned in `AgentResult.artifacts`. The Test Generator sets `repairable: false` for runner and
+collection errors so those diagnostics are preserved without asking the Code Generator to rewrite
+the application. For equality failures, use `assert actual == expected` for structured diagnostics.
+
 ## Workflow and Reviewer behavior
 
 ```text

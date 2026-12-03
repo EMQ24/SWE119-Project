@@ -99,7 +99,12 @@ class WorkflowOrchestrator:
         self._remember_result(workflow, context, tests)
 
         test_report = TestRunReport.from_payload(tests.payload)
-        if not tests.success and test_report is not None and self.max_repair_cycles == 1:
+        if (
+            not tests.success
+            and test_report is not None
+            and tests.payload.get("repairable", True)
+            and self.max_repair_cycles == 1
+        ):
             workflow.repair_attempted = True
             context["repair_mode"] = True
             context["reuse_existing_tests"] = True

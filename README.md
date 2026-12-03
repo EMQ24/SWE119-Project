@@ -56,6 +56,38 @@ pytest -q
 
 Windows PowerShell uses `.venv\Scripts\Activate.ps1` instead of the `source` command.
 
+## Launch the AI Coder GUI
+
+Start a local preview without credentials:
+
+```bash
+expense-coder-gui --preview
+```
+
+Open `http://127.0.0.1:8000`. Paste requirements, import a text brief, or load the Expense
+Comparator example. Preview runs use the simulator agents and show their MCP activity and simulated
+test results. Run the production GUI with the team Code Generator installed and the environment below:
+
+```bash
+expense-coder-gui
+```
+
+The default generator factory is `expense_coder.agents.code_generator:CodeGeneratorAgent`. Use
+`--code-generator MODULE:FACTORY` if the team's class has a different name or module. The factory
+accepts the shared `TrackedModelClient` and returns an implementation of `Agent`.
+
+Each run has its own `generated/runs/<id>/generated/` workspace. The GUI shows the workspace path,
+generated files, test results, MCP handoffs and calls, and the model usage for that run. Production
+runs also save `usage_report.json` in the workspace. Rerun the generated tests from the terminal:
+
+```bash
+expense-coder-test --workspace generated/runs/<id>/generated
+```
+
+The test command prints the actual pytest results as JSON and returns a nonzero exit status if
+the suite fails or runs fewer than ten cases. The team can install the generated application's
+documented Python dependencies into the same environment if its testable modules need them.
+
 ## Configure real model calls
 
 Copy `.env.example` values into your shell or a local uncommitted `.env` file:
@@ -122,6 +154,7 @@ and server boundary.
 | `list_generated_files` | Inventory artifacts for later agents |
 | `validate_python` | Check syntax without importing code |
 | `run_generated_python` | Run a generated entry point with a bounded timeout |
+| `run_generated_tests` | Run the selected pytest artifacts and return test outcomes and diagnostics |
 | `record_handoff` / `get_handoffs` | Persist and display semantic agent transitions |
 | `get_mcp_call_log` | Display real MCP tool invocations for a workflow |
 | `get_usage_report` | Aggregate real model calls and tokens by model |
