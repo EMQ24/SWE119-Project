@@ -95,7 +95,8 @@ def create_app(output_root: Path, generator_factory: GeneratorFactory | None = N
     """Serve the local browser app and expose a polling endpoint for real handoffs."""
 
     output_root = output_root.resolve()
-    active_runs: set[UUID] = set()
+    active_runs: dict[UUID, str] = {}
+    preview = generator_factory is None
 
     async def home(_request: Request) -> FileResponse:
         """Return the workspace page."""
@@ -106,7 +107,7 @@ def create_app(output_root: Path, generator_factory: GeneratorFactory | None = N
         """Expose the example brief and whether this process is in preview mode."""
 
         return JSONResponse({
-            "preview": generator_factory is None,
+            "preview": preview,
             "example": DEFAULT_REQUIREMENTS.strip(),
             "max_requirements": MAX_REQUIREMENTS,
         })
@@ -122,10 +123,11 @@ def create_app(output_root: Path, generator_factory: GeneratorFactory | None = N
         try:
             report = run_path / "result.json"
             pending = run_path / "result.tmp"
-            pending.write_text(json.dumps(response, ensure_ascii=False, default=repr), encoding="utf-8")
+            snapshot = {"requirements": requirements, "preview": preview, **response}
+            pending.write_text(json.dumps(snapshot, ensure_ascii=False, default=repr), encoding="utf-8")
             pending.replace(report)
         finally:
-            active_runs.discard(run_id)
+            active_runs.pop(run_id, None)
 
     async def start(request: Request) -> JSONResponse:
         """Validate the submitted requirements and start a new independent run."""
@@ -150,10 +152,11 @@ def create_app(output_root: Path, generator_factory: GeneratorFactory | None = N
         run_id = uuid4()
         run_path = output_root / str(run_id)
         run_path.mkdir(parents=True)
-        active_runs.add(run_id)
+        requirements = requirements.strip()
+        active_runs[run_id] = requirements
         return JSONResponse(
             {"run_id": str(run_id)}, status_code=202,
-            background=BackgroundTask(execute, run_id, run_path, requirements.strip()),
+            background=BackgroundTask(execute, run_id, run_path, requirements),
         )
 
     async def status(request: Request) -> JSONResponse:
@@ -178,7 +181,10 @@ def create_app(output_root: Path, generator_factory: GeneratorFactory | None = N
             {field: event[field] for field in ("sender", "recipient", "summary", "created_at")}
             for event in handoffs
         ]
-        return JSONResponse({"state": "running", "handoffs": summaries}, headers=headers)
+        return JSONResponse({
+            "state": "running", "handoffs": summaries, "requirements": active_runs[run_id],
+            "preview": preview,
+        }, headers=headers)
 
     return Starlette(routes=[
         Route("/", home),

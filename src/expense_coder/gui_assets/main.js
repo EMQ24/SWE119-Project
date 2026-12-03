@@ -1,5 +1,5 @@
 import { element, icon, renderResults } from "./results.js";
-import { getConfiguration, readBrief, runRequirements, STAGES } from "./workflow.js";
+import { followRun, getConfiguration, readBrief, startRun, STAGES } from "./workflow.js";
 
 const form = document.querySelector("#brief");
 const requirements = document.querySelector("#requirements");
@@ -133,18 +133,47 @@ async function importBrief() {
   }
 }
 
-/** Submit the brief and follow each real handoff until the run finishes. */
-async function submit(event) {
-  event.preventDefault();
-  if (view.busy || !config || !requirements.value.trim()) return;
-  const brief = requirements.value.trim();
+/** Keep the current run in the URL without adding a back-button entry. */
+function saveRunLocation(id) {
+  const url = new URL(window.location.href);
+  if (id) url.searchParams.set("run", id);
+  else url.searchParams.delete("run");
+  window.history.replaceState(window.history.state, "", url);
+}
+
+/** Label the displayed run with the mode in which it was created. */
+function showRunMode(preview) {
+  view.preview = preview;
+  const mode = document.querySelector("#mode");
+  mode.dataset.mode = preview ? "preview" : "live";
+  document.querySelector("#mode-label").textContent = preview ? "Preview" : "Live run";
+  mode.hidden = false;
+}
+
+/** Start or reattach to a run and follow each real handoff until it finishes. */
+async function watchRun(getId, restoreBrief = false) {
   Object.assign(view, { run: null, handoffs: [], busy: true, failed: false });
+  showRunMode(config.preview);
   setFeedback();
   updateControls();
   updateWorkflow();
   renderResults(resultPanel, currentTab, view);
   try {
-    view.run = await runRequirements(brief, (handoffs) => {
+    const id = await getId();
+    saveRunLocation(id);
+    view.run = await followRun(id, (snapshot) => {
+      if (typeof snapshot.preview === "boolean" && snapshot.preview !== view.preview) {
+        showRunMode(snapshot.preview);
+      }
+      if (restoreBrief) {
+        const original = snapshot.requirements
+          ?? snapshot.result?.stage_results?.requirements_analyst?.payload?.requirements?.join("\n");
+        if (typeof original === "string") {
+          requirements.value = original;
+          restoreBrief = false;
+        }
+      }
+      const handoffs = snapshot.handoffs ?? [];
       if (handoffs.length <= view.handoffs.length) return;
       view.handoffs = handoffs;
       updateWorkflow();
@@ -156,6 +185,7 @@ async function submit(event) {
       currentTab = "tests";
     }
   } catch (error) {
+    if (error.status === 404) saveRunLocation(null);
     view.failed = true;
     setFeedback(error.message);
   } finally {
@@ -166,19 +196,25 @@ async function submit(event) {
   }
 }
 
-/** Read the run mode and load the example in the credential-free preview. */
+/** Submit an edited or imported brief as a new run. */
+async function submit(event) {
+  event.preventDefault();
+  if (view.busy || !config || !requirements.value.trim()) return;
+  const brief = requirements.value.trim();
+  await watchRun(() => startRun(brief));
+}
+
+/** Read the run mode and resume the linked run or load the preview example. */
 async function init() {
   updateWorkflow();
   renderResults(resultPanel, currentTab, view);
   try {
     config = await getConfiguration();
-    view.preview = config.preview;
-    const mode = document.querySelector("#mode");
-    mode.dataset.mode = config.preview ? "preview" : "live";
-    document.querySelector("#mode-label").textContent = config.preview ? "Preview" : "Live run";
-    mode.hidden = false;
+    showRunMode(config.preview);
     requirements.maxLength = config.max_requirements;
-    if (config.preview && !requirements.value.trim()) requirements.value = config.example;
+    const runId = new URL(window.location.href).searchParams.get("run");
+    if (runId) await watchRun(() => runId, true);
+    else if (config.preview && !requirements.value.trim()) requirements.value = config.example;
   } catch (error) {
     setFeedback(error.message);
   }

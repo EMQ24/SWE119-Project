@@ -12,7 +12,9 @@ async function getJSON(path, options) {
   const response = await fetch(path, options);
   const payload = await response.json().catch(() => null);
   if (!response.ok || !payload) {
-    throw new Error(payload?.error ?? `The server returned HTTP ${response.status}.`);
+    const error = new Error(payload?.error ?? `The server returned HTTP ${response.status}.`);
+    error.status = response.status;
+    throw error;
   }
   return payload;
 }
@@ -22,21 +24,25 @@ export function getConfiguration() {
   return getJSON("/api/config");
 }
 
-/** Submit once, then follow the existing run until it finishes. */
-export async function runRequirements(requirements, onProgress) {
+/** Submit once and return the server-assigned run ID. */
+export async function startRun(requirements) {
   const { run_id: id } = await getJSON("/api/runs", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ requirements }),
   });
+  return id;
+}
 
+/** Follow an existing run without submitting the requirements again. */
+export async function followRun(id, onSnapshot) {
   while (true) {
     const run = await getJSON(`/api/runs/${encodeURIComponent(id)}`, { cache: "no-store" });
+    onSnapshot(run);
     if (run.state === "finished") {
       if (!run.result) throw new Error(run.error ?? "No workflow result was returned.");
       return run;
     }
-    onProgress(run.handoffs);
     await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
   }
 }

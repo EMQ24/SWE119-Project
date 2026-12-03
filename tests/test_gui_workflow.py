@@ -18,11 +18,14 @@ def test_preview_api_exposes_the_workflow_and_artifacts(tmp_path: Path) -> None:
         start = client.post("/api/runs", json={"requirements": example["example"]})
         assert start.status_code == 202
         run_id = start.json()["run_id"]
+        # A new browser page can reattach by querying the same run ID.
         response = client.get(f"/api/runs/{run_id}")
         assert response.status_code == 200
         data = response.json()
 
     assert data["state"] == "finished"
+    assert data["requirements"] == example["example"]
+    assert data["preview"] is True
     result = data["result"]
     assert result["status"] == "succeeded"
     assert result["usage_report"] == {}

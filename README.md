@@ -77,7 +77,8 @@ The default generator factory is `expense_coder.agents.code_generator:CodeGenera
 accepts the shared `TrackedModelClient` and returns an implementation of `Agent`.
 
 Each run has its own `generated/runs/<id>/generated/` workspace. The GUI shows the workspace path,
-generated files, test results, MCP handoffs and calls, and the model usage for that run. Production
+generated files, test results, MCP handoffs and calls, and the model usage for that run. Reloading
+the run's page restores its brief and results without starting another model workflow. Production
 runs also save `usage_report.json` in the workspace. Rerun the generated tests from the terminal:
 
 ```bash
