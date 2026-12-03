@@ -75,6 +75,32 @@ def test_runner_explains_an_empty_suite(tmp_path: Path) -> None:
     assert "no runnable test cases" in outcome["test_report"]["failures"][0]["error"]
 
 
+def test_runner_preserves_assertion_and_cleanup_failures(tmp_path: Path) -> None:
+    """Keep both failure phases in the report while counting the test only once."""
+
+    workspace = GeneratedWorkspace(tmp_path)
+    workspace.write_text(SUITE_PATH, '''import pytest
+
+
+@pytest.fixture
+def expense_store():
+    """Simulate a store that fails when closed."""
+    yield 10
+    raise RuntimeError("Could not close the expense store")
+
+
+def test_total(expense_store):
+    """Compare the observed amount to the expected amount."""
+    assert expense_store == 30
+''')
+    report = run_generated_tests(workspace, [SUITE_PATH])["test_report"]
+    assert (report["total"], report["passed"]) == (1, 0)
+    failure, = report["failures"]
+    assert (failure["expected"], failure["actual"]) == (30, 10)
+    assert "Teardown failure" in failure["error"]
+    assert "Could not close the expense store" in failure["error"]
+
+
 @pytest.mark.parametrize("source,expected_status", [
     (TEST_MODULE, WorkflowStatus.SUCCEEDED),
     ("def invalid_python(:", WorkflowStatus.FAILED),

@@ -50,9 +50,13 @@ class ReportCollector:
             detail = report.longreprtext[-2400:]
             if report.skipped:
                 detail = f"Skipped: {detail}"
-            self.failures.setdefault(report.nodeid, TestFailure(
-                report.nodeid, _json_value(expected), _json_value(actual), detail,
-            ))
+            previous = self.failures.get(report.nodeid)
+            if previous is None:
+                self.failures[report.nodeid] = TestFailure(
+                    report.nodeid, _json_value(expected), _json_value(actual), detail,
+                )
+            elif report.failed and report.when == "teardown":
+                previous.error += f"\n\nTeardown failure:\n{detail}"
         elif report.when == "call":
             self.cases[report.nodeid] = True
 
