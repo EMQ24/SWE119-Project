@@ -91,6 +91,9 @@ pytest results as JSON and returns a nonzero exit status if
 the suite fails or runs fewer than ten cases. The team can install the generated application's
 documented Python dependencies into the same environment if its testable modules need them.
 
+See the [live demo checklist](docs/expense-comparator-demo.md) for the shared acceptance data and
+what to capture from the GUI, the generated application, and the actual execution report.
+
 ## Configure real model calls
 
 The production GUI loads `.env` from the current directory. Copy `.env.example` to a local
