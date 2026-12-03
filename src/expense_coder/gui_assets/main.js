@@ -152,7 +152,7 @@ function showRunMode(preview) {
 
 /** Start or reattach to a run and follow each real handoff until it finishes. */
 async function watchRun(getId, restoreBrief = false) {
-  Object.assign(view, { run: null, handoffs: [], busy: true, failed: false });
+  Object.assign(view, { run: null, handoffs: [], busy: true, failed: false, selectedFile: null });
   showRunMode(config.preview);
   setFeedback();
   updateControls();

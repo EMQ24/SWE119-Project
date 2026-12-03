@@ -130,15 +130,17 @@ function filesView(view) {
 
   const list = element("ul", "file-list");
   const browser = element("div", "file-browser");
-  const defaultFile = artifacts.find((file) => file.path.startsWith("app/") && file.path.endsWith(".py"))
+  const selectedFile = artifacts.find((file) => file.path === view.selectedFile)
+    ?? artifacts.find((file) => file.path.startsWith("app/") && file.path.endsWith(".py"))
     ?? artifacts.find((file) => file.path.endsWith(".py")) ?? artifacts[0];
   const buttons = artifacts.map((file) => {
     const button = element("button", "file-button");
     button.type = "button";
     button.title = file.path;
-    button.setAttribute("aria-pressed", String(file === defaultFile));
+    button.setAttribute("aria-pressed", String(file === selectedFile));
     button.append(icon("file"), element("span", "", file.path));
     button.addEventListener("click", () => {
+      view.selectedFile = file.path;
       buttons.forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
       browser.lastElementChild.replaceWith(sourceViewer(file));
     });
@@ -147,7 +149,7 @@ function filesView(view) {
     list.append(item);
     return button;
   });
-  browser.append(list, sourceViewer(defaultFile));
+  browser.append(list, sourceViewer(selectedFile));
 
   const root = element("div", "result-stack");
   root.append(toolbar, browser);
