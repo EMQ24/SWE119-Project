@@ -149,6 +149,10 @@ def create_app(output_root: Path, generator_factory: GeneratorFactory | None = N
             return JSONResponse({"error": "Enter or import the project requirements."}, status_code=422)
         if len(requirements) > MAX_REQUIREMENTS:
             return JSONResponse({"error": f"Use at most {MAX_REQUIREMENTS:,} characters."}, status_code=422)
+        try:
+            requirements.encode("utf-8")
+        except UnicodeEncodeError:
+            return JSONResponse({"error": "The requirements contain invalid Unicode text."}, status_code=422)
 
         run_id = uuid4()
         run_path = output_root / str(run_id)

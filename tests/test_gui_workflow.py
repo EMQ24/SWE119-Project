@@ -37,6 +37,19 @@ def test_preview_api_exposes_the_workflow_and_artifacts(tmp_path: Path) -> None:
     assert Path(data["workspace"]) == tmp_path / run_id / "generated"
 
 
+def test_gui_rejects_invalid_unicode_before_creating_a_run(tmp_path: Path) -> None:
+    """An unpaired JSON surrogate cannot be stored in the workflow's UTF-8 artifacts."""
+
+    with TestClient(create_app(tmp_path), base_url="http://localhost") as client:
+        response = client.post(
+            "/api/runs", content=r'{"requirements":"Expense Comparator \uD800"}',
+            headers={"Content-Type": "application/json"},
+        )
+    assert response.status_code == 422
+    assert "invalid Unicode" in response.json()["error"]
+    assert list(tmp_path.iterdir()) == []
+
+
 @pytest.mark.parametrize("snapshot", ['{"result":', '{"requirements":"restored"}'])
 def test_unreadable_run_snapshot_returns_a_recovery_message(tmp_path: Path, snapshot: str) -> None:
     """Report a saved result problem without affecting new workflows."""
