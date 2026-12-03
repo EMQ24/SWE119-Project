@@ -1,4 +1,4 @@
-# Author: Fang Qu | Student ID: TODO - replace before submission.
+# Author: Fang Qu | Student ID: 84458442
 """Deterministic generator and tester used to accept Fang's workflow independently."""
 
 from __future__ import annotations
