@@ -168,7 +168,18 @@ def create_app(output_root: Path, generator_factory: GeneratorFactory | None = N
         report = run_path / "result.json"
         headers = {"Cache-Control": "no-store"}
         if report.is_file():
-            finished = json.loads(report.read_text(encoding="utf-8"))
+            try:
+                finished = json.loads(report.read_text(encoding="utf-8"))
+                if not isinstance(finished, dict) or not (
+                    isinstance(finished.get("result"), dict) or isinstance(finished.get("error"), str)
+                ):
+                    raise ValueError("Invalid workflow snapshot")
+            except (OSError, ValueError) as exc:
+                LOGGER.warning("Lost access to the saved result for workflow %s: %s", run_id, exc)
+                return JSONResponse(
+                    {"error": "The saved run could not be read. Start a new run to generate results."},
+                    status_code=409, headers=headers,
+                )
             return JSONResponse({"state": "finished", **finished}, headers=headers)
         if run_id not in active_runs:
             return JSONResponse({"error": "This run is no longer available."}, status_code=404)
