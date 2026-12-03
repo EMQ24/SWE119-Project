@@ -1,4 +1,4 @@
-# Author: Fang Qu | Student ID: TODO - replace before submission.
+# Author: Fang Qu | Student ID: 84458442
 """MCP server and client wrappers for agent tools and collaboration logs."""
 
 from expense_coder.mcp.client import WorkspaceMCPClient
