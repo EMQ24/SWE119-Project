@@ -62,7 +62,10 @@ export async function readBrief(file, maxLength) {
     if (!Array.isArray(data?.requirements) || !data.requirements.every((line) => typeof line === "string")) {
       throw new Error("The JSON file needs a requirements array of text lines.");
     }
-    text = [data.project_name, ...data.requirements].filter(Boolean).join("\n");
+    const requirements = data.requirements.map((line) => line.trim()).filter(Boolean);
+    if (!requirements.length) throw new Error("The JSON file needs at least one nonempty requirement.");
+    const project = typeof data.project_name === "string" ? data.project_name.trim() : "";
+    text = [project, ...requirements].filter(Boolean).join("\n");
   }
   if (!text) throw new Error("The selected requirements file is empty.");
   if (text.length > maxLength) throw new Error(`Use at most ${maxLength.toLocaleString()} characters.`);
