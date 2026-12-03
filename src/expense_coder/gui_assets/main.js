@@ -15,7 +15,7 @@ const workflowLabel = document.querySelector("#workflow-label");
 const resultPanel = document.querySelector("#result-panel");
 const tabs = Array.from(document.querySelectorAll("[data-tab]"));
 const stageIcons = ["file", "code", "tests", "review"];
-const view = { run: null, handoffs: [], busy: false, preview: false, failed: false };
+const view = { run: null, handoffs: [], busy: false, importing: false, preview: false, failed: false };
 
 let config;
 let currentTab = "files";
@@ -39,10 +39,11 @@ function setFeedback(text = "") {
 
 /** Prevent duplicate runs and preserve the brief while agents are working. */
 function updateControls() {
-  example.disabled = !config || view.busy;
-  importButton.disabled = !config || view.busy;
-  requirements.readOnly = view.busy;
-  generate.disabled = !config || view.busy || !requirements.value.trim();
+  const locked = view.busy || view.importing;
+  example.disabled = !config || locked;
+  importButton.disabled = !config || locked;
+  requirements.readOnly = locked;
+  generate.disabled = !config || locked || !requirements.value.trim();
   generate.setAttribute("aria-busy", String(view.busy));
   generateLabel.textContent = view.busy ? "Generating…" : "Generate";
 }
@@ -118,7 +119,9 @@ function jumpTo(destination) {
 /** Load the selected requirements file into the same editable text field. */
 async function importBrief() {
   const file = fileInput.files[0];
-  if (!file) return;
+  if (!file || !config || view.busy || view.importing) return;
+  view.importing = true;
+  updateControls();
   try {
     requirements.value = await readBrief(file, config.max_requirements);
     importName.textContent = file.name;
@@ -129,6 +132,7 @@ async function importBrief() {
     setFeedback(error instanceof SyntaxError ? "The selected file contains invalid JSON." : error.message);
   } finally {
     fileInput.value = "";
+    view.importing = false;
     updateControls();
   }
 }
@@ -199,7 +203,7 @@ async function watchRun(getId, restoreBrief = false) {
 /** Submit an edited or imported brief as a new run. */
 async function submit(event) {
   event.preventDefault();
-  if (view.busy || !config || !requirements.value.trim()) return;
+  if (generate.disabled) return;
   const brief = requirements.value.trim();
   await watchRun(() => startRun(brief));
 }
