@@ -1,4 +1,5 @@
 const PAUSE_MS = 650;
+const MAX_POLL_RETRIES = 2;
 
 export const STAGES = Object.freeze([
   { id: "requirements_analyst", agent: "Requirements Analyst" },
@@ -36,12 +37,24 @@ export async function startRun(requirements) {
 
 /** Follow an existing run without submitting the requirements again. */
 export async function followRun(id, onSnapshot) {
+  const path = `/api/runs/${encodeURIComponent(id)}`;
+  let retries = 0;
   while (true) {
-    const run = await getJSON(`/api/runs/${encodeURIComponent(id)}`, { cache: "no-store" });
-    onSnapshot(run);
-    if (run.state === "finished") {
-      if (!run.result) throw new Error(run.error ?? "No workflow result was returned.");
-      return run;
+    let run;
+    try {
+      run = await getJSON(path, { cache: "no-store" });
+      retries = 0;
+    } catch (error) {
+      const transient = error instanceof TypeError || [502, 503, 504].includes(error.status);
+      if (!transient || retries >= MAX_POLL_RETRIES) throw error;
+      retries++;
+    }
+    if (run) {
+      onSnapshot(run);
+      if (run.state === "finished") {
+        if (!run.result) throw new Error(run.error ?? "No workflow result was returned.");
+        return run;
+      }
     }
     await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
   }
