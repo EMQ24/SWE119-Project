@@ -13,6 +13,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import uvicorn
+from dotenv import load_dotenv
 from starlette.applications import Starlette
 from starlette.background import BackgroundTask
 from starlette.middleware import Middleware
@@ -219,6 +220,7 @@ def main() -> None:
 
     factory = None
     if not args.preview:
+        load_dotenv(dotenv_path=Path(".env"), override=False)
         try:
             factory = _load_generator(args.code_generator)
         except (ImportError, AttributeError, TypeError, ValueError) as exc:

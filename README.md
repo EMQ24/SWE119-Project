@@ -91,7 +91,8 @@ documented Python dependencies into the same environment if its testable modules
 
 ## Configure real model calls
 
-Copy `.env.example` values into your shell or a local uncommitted `.env` file:
+The production GUI loads `.env` from the current directory. Copy `.env.example` to a local
+uncommitted `.env`, or export the values in your shell. Exported values take precedence:
 
 ```bash
 export OPENAI_API_KEY="your-key"
