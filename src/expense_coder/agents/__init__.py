@@ -1,4 +1,4 @@
-# Author: Fang Qu | Student ID: TODO - replace before submission.
+# Author: Fang Qu | Student ID: 84458442
 """Agent implementations and interfaces for the collaboration pipeline."""
 
 from expense_coder.agents.base import Agent, AgentExecutionError
