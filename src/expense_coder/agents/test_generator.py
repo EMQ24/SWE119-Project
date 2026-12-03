@@ -97,7 +97,7 @@ class TestGeneratorAgent(Agent):
 
         payload = request.context.get(AgentRole.CODE_GENERATOR.value, {})
         paths = _app_paths(payload, request.context.get("artifacts", []))
-        if not any(path.endswith(".py") for path in paths):
+        if not any(PurePosixPath(path).suffix.lower() == ".py" for path in paths):
             raise ValueError("Code Generator did not provide any Python application artifacts.")
 
         source_files = {
@@ -116,10 +116,12 @@ class TestGeneratorAgent(Agent):
 
 
 def _app_paths(payload: dict[str, Any], artifacts: list[str]) -> list[str]:
-    """Use explicit application paths and fall back to the orchestrator's artifact list."""
+    """Combine advertised files with the artifacts the orchestrator recorded."""
 
-    declared = payload.get("files") or payload.get("artifacts")
-    candidates = declared if isinstance(declared, list) else artifacts
+    candidates = []
+    for paths in (payload.get("files"), payload.get("artifacts"), artifacts):
+        if isinstance(paths, list):
+            candidates.extend(paths)
     return list(dict.fromkeys(
         path for path in candidates
         if isinstance(path, str)

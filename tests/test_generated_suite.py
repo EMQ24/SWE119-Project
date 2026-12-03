@@ -9,6 +9,7 @@ from expense_coder.agents.requirements import RequirementsAgent
 from expense_coder.agents.reviewer import ReviewerAgent
 from expense_coder.agents.simulated import SimulatedCodeGenerator
 from expense_coder.agents.test_generator import TestGeneratorAgent as GeneratedTestsAgent
+from expense_coder.agents.test_generator import _app_paths
 from expense_coder.contracts import AgentRequest, AgentRole, WorkflowStatus
 from expense_coder.mcp.client import WorkspaceMCPClient
 from expense_coder.mcp.server import create_mcp_server
@@ -51,6 +52,15 @@ class SuiteProvider:
 
         assert "app/expense_comparator.py" in json.loads(user_input)["application_files"]
         return ModelReply(json.dumps({"source": self.source}), model, total_tokens=75)
+
+
+def test_application_paths_include_files_omitted_from_the_generator_payload() -> None:
+    """A partial launch manifest must not hide the generated application modules."""
+
+    assert _app_paths(
+        {"files": ["app/RUN.md"], "artifacts": ["app/requirements.txt"]},
+        ["requirements/requirements.json", "app/main.py", "app/RUN.md", SUITE_PATH],
+    ) == ["app/RUN.md", "app/requirements.txt", "app/main.py"]
 
 
 @pytest.mark.parametrize("source,expected_status", [
