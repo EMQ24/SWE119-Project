@@ -17,12 +17,14 @@ from expense_coder.workspace import GeneratedWorkspace, WorkspaceError
 
 SUITE_PATH = "tests/test_expense_comparator.py"
 MIN_TESTS = 10
+DEFAULT_TIMEOUT_SECONDS = 30
+MAX_TIMEOUT_SECONDS = 60
 
 
 def run_generated_tests(
     workspace: GeneratedWorkspace,
     test_paths: list[str],
-    timeout_seconds: int = 30,
+    timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
 ) -> dict[str, Any]:
     """Run only the specified workspace files in a fresh Python process."""
 
@@ -59,7 +61,7 @@ def run_generated_tests(
             try:
                 process = subprocess.run(
                     command, cwd=workspace.root, env=env, stdout=log,
-                    stderr=subprocess.STDOUT, timeout=max(1, min(timeout_seconds, 60)),
+                    stderr=subprocess.STDOUT, timeout=max(1, min(timeout_seconds, MAX_TIMEOUT_SECONDS)),
                     check=False,
                 )
                 exit_code = process.returncode
@@ -91,10 +93,16 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace", type=Path, default=Path("generated"))
+    parser.add_argument(
+        "--timeout", type=int, default=DEFAULT_TIMEOUT_SECONDS, metavar="SECONDS",
+        help=f"Stop pytest after 1–{MAX_TIMEOUT_SECONDS} seconds (default: %(default)s).",
+    )
     parser.add_argument("test_paths", nargs="*", default=[SUITE_PATH])
     args = parser.parse_args()
+    if not 1 <= args.timeout <= MAX_TIMEOUT_SECONDS:
+        parser.error(f"--timeout must be between 1 and {MAX_TIMEOUT_SECONDS} seconds.")
     try:
-        outcome = run_generated_tests(GeneratedWorkspace(args.workspace), args.test_paths)
+        outcome = run_generated_tests(GeneratedWorkspace(args.workspace), args.test_paths, args.timeout)
     except WorkspaceError as exc:
         parser.error(str(exc))
     serialized = TestRunReport.from_payload(outcome)

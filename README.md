@@ -79,13 +79,15 @@ accepts the shared `TrackedModelClient` and returns an implementation of `Agent`
 Each run has its own `generated/runs/<id>/generated/` workspace. The GUI shows the workspace path,
 generated files, test results, MCP handoffs and calls, and the model usage for that run. Reloading
 the run's page restores its brief and results without starting another model workflow. Production
-runs also save `usage_report.json` in the workspace. Rerun the generated tests from the terminal:
+runs also save `usage_report.json` in the workspace. Use **Copy path** in the Files tab and pass that
+path to the test command. For example, replace the path below with your run's workspace:
 
 ```bash
-expense-coder-test --workspace generated/runs/<id>/generated
+expense-coder-test --workspace "generated/runs/YOUR_RUN_ID/generated" --timeout 45
 ```
 
-The test command prints the actual pytest results as JSON and returns a nonzero exit status if
+The timeout defaults to 30 seconds and accepts 1 to 60 seconds. The test command prints the actual
+pytest results as JSON and returns a nonzero exit status if
 the suite fails or runs fewer than ten cases. The team can install the generated application's
 documented Python dependencies into the same environment if its testable modules need them.
 
