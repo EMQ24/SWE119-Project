@@ -138,9 +138,9 @@ nonzero status when pytest fails or fewer than ten cases run. The original test 
 fingerprints are retained for repair. Collection errors and execution timeouts are reported but are
 not treated as reliable instructions for application repair.
 
-GitHub Actions installed commit 7a1f8c3 on Linux with Python 3.12 and passed all 47 repository tests. The separate production run on December 3 submitted the Topic 7 brief through the GUI backend endpoint. The Code Generator produced six files, including a console application with Matplotlib charts. The first pytest collection stopped because the execution environment lacked Matplotlib. Zero tests ran. Reviewer marked the workflow failed, and no code repair was triggered.
+All 47 repository tests passed. On December 3, the team submitted the Expense Comparator brief through the production GUI. The integrated runner executed all 14 generated tests successfully. All four workflow stages completed, including Reviewer, without a repair cycle.
 
-After installing the declared dependency, the project runner stopped in the macOS graphics backend. Direct pytest execution with the noninteractive Agg backend then passed all 11 generated tests in 1.40 seconds. The application and test files were unchanged. A separate calculation using the four acceptance expenses returned $30 and $50 for the full months and $65 and $5 for the custom periods. This check exercised the calculation logic; the displayed charts still require visual verification.
+Using the four acceptance expenses, the generated application returned $30 and $50 for November and December. The inclusive custom ranges returned $65 in groceries and $5 in transportation.
 
 ## Error handling and usage tracking
 
@@ -152,7 +152,7 @@ problems each produce a specific message.
 
 The production provider calls the OpenAI Responses API through the shared asynchronous client. The client records the returned model identifier and response.usage.total_tokens for each successful request. Usage is grouped by model in the numApiCalls and totalTokens fields.
 
-Run 449c0a50-34b5-43af-906f-8aa296b2a56d recorded four calls to gpt-4.1-mini-2025-04-14. Requirements analysis used 462 tokens, code generation 3,717, test generation 6,466, and final review 6,294, for a total of 16,939 tokens. The subsequent local test runs made no model calls.
+Run 9ed68901-532a-4251-a547-e866a8d0615d recorded four calls to gpt-4.1-mini-2025-04-14. Requirements analysis used 236 tokens, code generation 3,232, test generation 5,767, and final review 5,344, totaling 14,579 tokens.
 
 ## Reflection and limitations
 
@@ -167,11 +167,11 @@ invalid response from silently entering the workflow. The generated workspace re
 execution time but is not a complete operating-system sandbox. The final system should therefore be
 demonstrated in a disposable course environment without sensitive credentials.
 
-The live run exposed a deployment assumption: a generated project can declare a plotting library that the test worker has not installed. On macOS, installing that library alone still left the worker dependent on an interactive graphics backend. The next integration step is to provision declared dependencies in the execution environment and configure a headless backend for automated tests. The GUI can then be exercised again and the chart inspected interactively for the demo.
+Earlier runs exposed a missing plotting dependency and a macOS test worker that could wait for a chart window to close. After installing Matplotlib, the team configured the test worker to use its noninteractive Agg backend. The on-screen chart for the final run still needs a visual check. This generated version accepts four preset categories. From its generated directory, the verified launch command is python -m expense_comparator.app.
 
 ## Conclusion
 
 Expense Comparator AI Coder provides a traceable pipeline from GUI requirements to source code,
 tests, execution, optional repair, review, and usage reporting. Its specialized roles and MCP
 communication make collaboration visible, while deterministic checks protect generated artifacts
-and test integrity. The December 3 run generated working comparison logic and a suite that passed independently. Its stored Reviewer verdict remains failed because the integrated runner could not collect the tests in that environment.
+and test integrity. The final recorded GUI run completed generation, testing and review. The repository includes the saved application, tests and usage record so the team can replay the same result.
