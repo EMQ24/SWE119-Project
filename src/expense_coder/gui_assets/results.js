@@ -61,6 +61,7 @@ async function copyText(text, button) {
   } else {
     button.textContent = feedback;
   }
+  // Restore the original copy button after the temporary success or error message.
   setTimeout(() => {
     button.disabled = false;
     button.title = label;
@@ -140,6 +141,7 @@ function filesView(view) {
     button.title = file.path;
     button.setAttribute("aria-pressed", String(file === selectedFile));
     button.append(icon("file"), element("span", "", file.path));
+    // Switch the source preview and retain the selection when another tab opens.
     button.addEventListener("click", () => {
       view.selectedFile = file.path;
       buttons.forEach((item) => item.setAttribute("aria-pressed", String(item === button)));

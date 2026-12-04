@@ -22,6 +22,7 @@ let config;
 let currentTab = "files";
 
 const stageList = document.querySelector("#stages");
+// Keep each stage row and status label available for updates during polling.
 const stages = STAGES.map((stage, index) => {
   const row = element("li", "stage");
   const badge = element("span", "stage-icon");
@@ -166,6 +167,7 @@ async function watchRun(getId, restoreBrief = false) {
   try {
     const id = await getId();
     saveRunLocation(id);
+    // Restore the original brief once and update the stage list as new handoffs arrive.
     view.run = await followRun(id, (snapshot) => {
       if (typeof snapshot.preview === "boolean" && snapshot.preview !== view.preview) {
         showRunMode(snapshot.preview);
@@ -227,10 +229,12 @@ async function init() {
 }
 
 form.addEventListener("submit", submit);
+// Recheck whether the edited brief can be submitted and clear stale feedback.
 requirements.addEventListener("input", () => {
   setFeedback();
   updateControls();
 });
+// Replace the imported brief with the example and reset the displayed file name.
 example.addEventListener("click", () => {
   requirements.value = config.example;
   importName.textContent = "";
@@ -246,6 +250,7 @@ for (const control of document.querySelectorAll("[data-jump]")) {
 }
 tabs.forEach((tab, index) => {
   tab.addEventListener("click", () => selectTab(tab.dataset.tab));
+  // Move focus with the selection when navigating result tabs from the keyboard.
   tab.addEventListener("keydown", (event) => {
     const target = {
       ArrowLeft: (index - 1 + tabs.length) % tabs.length,
