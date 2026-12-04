@@ -1,3 +1,5 @@
+# Original test runner: Kexin Chen
+# Headless chart test fix: Stella Jiang, Student ID: 83089982
 """Run generated pytest files and return a report from the actual test outcomes."""
 
 from __future__ import annotations
