@@ -1,3 +1,4 @@
+# Author: Kexin Chen
 """Verify the browser's API can run a workflow and retrieve its evidence."""
 
 from pathlib import Path

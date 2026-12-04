@@ -1,3 +1,4 @@
+# Author: Kexin Chen
 """Exercise the real generated-test subprocess, MCP handoff, and same-suite retest."""
 
 import json

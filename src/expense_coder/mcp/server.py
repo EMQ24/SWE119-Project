@@ -131,6 +131,7 @@ def create_mcp_server(
         audit_call("run_generated_python", workflow_id)
         return result
 
+    # Kexin Chen: MCP tool for executing generated pytest files.
     @server.tool(title="Run generated tests")
     async def run_generated_tests(
         test_paths: list[str],

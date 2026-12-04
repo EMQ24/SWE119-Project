@@ -1,3 +1,4 @@
+# Author: Kexin Chen
 """Local web entry point for the Expense Comparator generation workflow."""
 
 from __future__ import annotations

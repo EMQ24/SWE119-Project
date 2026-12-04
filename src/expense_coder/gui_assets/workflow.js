@@ -1,3 +1,4 @@
+// Author: Kexin Chen
 const PAUSE_MS = 650;
 const MAX_POLL_RETRIES = 2;
 

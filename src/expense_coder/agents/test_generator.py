@@ -1,3 +1,4 @@
+# Author: Kexin Chen
 """Generate and execute the Expense Comparator acceptance suite through MCP."""
 
 from __future__ import annotations

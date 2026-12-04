@@ -1,3 +1,4 @@
+// Author: Kexin Chen
 import { element, icon, renderResults } from "./results.js";
 import { followRun, getConfiguration, readBrief, startRun, STAGES } from "./workflow.js";
 
