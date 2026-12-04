@@ -13,7 +13,9 @@ expense-coder-gui --preview
 Open [the recorded run](http://127.0.0.1:8000/?run=9ed68901-532a-4251-a547-e866a8d0615d).
 The local server can open saved results without an API key. The link restores the actual
 OpenAI run, including 14/14 passing tests, MCP activity, and 4 calls totaling 14,579 tokens.
-Selecting **Generate** starts a separate run.
+Selecting **Generate** starts a separate run. The archived GUI snapshot preserves the original
+model output. The extracted application includes a corrected README launch command and
+explanatory comments added after recording.
 
 To launch the exact application used in this recording, open a second terminal with
 the same environment activated and run these commands from the repository root:
