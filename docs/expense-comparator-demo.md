@@ -1,5 +1,31 @@
 # Expense Comparator live demo checklist
 
+## Record the three clips from the same saved run
+
+After installing the repository as described in the README, run these commands from
+the repository root in the activated environment:
+
+```sh
+unzip -n docs/examples/recorded-demo.zip
+expense-coder-gui --preview
+```
+
+Open [the recorded run](http://127.0.0.1:8000/?run=9ed68901-532a-4251-a547-e866a8d0615d).
+The local server can open saved results without an API key. The link restores the actual
+OpenAI run, including 14/14 passing tests, MCP activity, and 4 calls totaling 14,579 tokens.
+Selecting **Generate** starts a separate run.
+
+To launch the exact application used in this recording, open a second terminal with
+the same environment activated and run these commands from the repository root:
+
+```sh
+cd generated/runs/9ed68901-532a-4251-a547-e866a8d0615d/generated
+python -m pip install -r requirements.txt
+python -m expense_comparator.app
+```
+
+## Generate a fresh run
+
 1. Start the production GUI with the team's Code Generator and model settings. Import
    [the project requirements](examples/expense_comparator_requirements.json), select **Generate**,
    and show the workflow stages. Open **MCP** and show a handoff and a real tool call from the run.

@@ -56,6 +56,8 @@ def run_generated_tests(
         env.update({
             "HOME": scratch, "USERPROFILE": scratch, "TMPDIR": scratch,
             "TEMP": scratch, "TMP": scratch, "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+            # Render generated charts without waiting for a user to close a window.
+            "MPLBACKEND": "Agg",
         })
         with log_path.open("wb") as log:
             try:
