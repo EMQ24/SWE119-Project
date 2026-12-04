@@ -1,4 +1,4 @@
-# Author: Kexin Chen
+# Author: Kexin Chen | Student ID: 44411532
 """Generate and execute the Expense Comparator acceptance suite through MCP."""
 
 from __future__ import annotations

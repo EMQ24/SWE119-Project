@@ -1,4 +1,4 @@
-# Original test runner: Kexin Chen
+# Original test runner: Kexin Chen | Student ID: 44411532
 # Headless chart test fix: Stella Jiang, Student ID: 83089982
 """Run generated pytest files and return a report from the actual test outcomes."""
 

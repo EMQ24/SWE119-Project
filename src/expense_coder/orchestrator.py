@@ -99,7 +99,7 @@ class WorkflowOrchestrator:
         self._remember_result(workflow, context, tests)
 
         test_report = TestRunReport.from_payload(tests.payload)
-        # Kexin Chen: Honor the test runner's repair eligibility decision.
+        # Kexin Chen (Student ID: 44411532): Honor the test runner's repair eligibility decision.
         if (
             not tests.success
             and test_report is not None

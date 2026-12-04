@@ -1,4 +1,4 @@
-# Author: Kexin Chen
+# Author: Kexin Chen | Student ID: 44411532
 """Verify the browser's API can run a workflow and retrieve its evidence."""
 
 from pathlib import Path

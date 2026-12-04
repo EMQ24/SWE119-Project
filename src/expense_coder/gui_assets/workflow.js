@@ -1,4 +1,4 @@
-// Author: Kexin Chen
+// Author: Kexin Chen | Student ID: 44411532
 const PAUSE_MS = 650;
 const MAX_POLL_RETRIES = 2;
 

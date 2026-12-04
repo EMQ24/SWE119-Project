@@ -127,7 +127,7 @@ class WorkspaceMCPClient:
             },
         )
 
-    # Kexin Chen: MCP client adapter for the generated pytest suite.
+    # Kexin Chen (Student ID: 44411532): MCP client adapter for the generated pytest suite.
     async def run_generated_tests(
         self,
         test_paths: list[str],

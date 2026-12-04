@@ -1,4 +1,4 @@
-# Author: Kexin Chen
+# Author: Kexin Chen | Student ID: 44411532
 """Collect test outcomes in the pytest subprocess started by the test runner."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-# Author: Kexin Chen
+# Author: Kexin Chen | Student ID: 44411532
 """Exercise the real generated-test subprocess, MCP handoff, and same-suite retest."""
 
 import json

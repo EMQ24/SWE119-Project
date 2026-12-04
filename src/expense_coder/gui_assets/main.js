@@ -1,4 +1,4 @@
-// Author: Kexin Chen
+// Author: Kexin Chen | Student ID: 44411532
 import { element, icon, renderResults } from "./results.js";
 import { followRun, getConfiguration, readBrief, startRun, STAGES } from "./workflow.js";
 
