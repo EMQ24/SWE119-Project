@@ -1,5 +1,7 @@
 # Expense Comparator AI Coder
 
+**SWE 119 Final Project — Group 8**
+
 This SWE 119 project is a multi-agent AI Coder. A user submits the Expense Comparator description
 and requirements through a GUI. The system generates runnable application code and corresponding
 tests, executes and reviews the result, and returns the code, test results, MCP collaboration log,
